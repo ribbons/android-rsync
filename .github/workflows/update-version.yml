@@ -35,9 +35,11 @@ jobs:
           script: |
             const query = `query release($owner:String!, $repo:String!) {
               repository(owner:$owner, name:$repo) {
-                releases(first:1, orderBy:{field:CREATED_AT, direction:DESC}) {
+                releases(first:5, orderBy:{field:CREATED_AT, direction:DESC}) {
                   nodes {
-                    tagName
+                    tagName,
+                    isLatest,
+                    isPrerelease,
                   }
                 }
               }
@@ -47,7 +49,9 @@ jobs:
               repo: process.env.SRC_REPO,
             }
             const result = await github.graphql(query, vars)
-            return result.repository.releases.nodes[0].tagName
+            return result.repository.releases.nodes.find(
+              (release) => release.isLatest || release.isPrerelease
+            ).tagName
 
       - name: Update files
         run: |
